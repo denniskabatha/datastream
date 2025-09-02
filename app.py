@@ -44,11 +44,11 @@ with app.app_context():
     
     db.create_all()
     
-    # Schedule data scraping every 5 minutes
+    # Schedule data scraping every 2 minutes for more real-time updates
     scheduler.add_job(
         func=scrape_market_data,
-        trigger=IntervalTrigger(minutes=5),
+        trigger=IntervalTrigger(minutes=2),
         id='market_data_scraper',
-        name='Scrape market data every 5 minutes',
+        name='Scrape market data every 2 minutes',
         replace_existing=True
     )

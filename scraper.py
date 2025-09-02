@@ -34,40 +34,96 @@ def scrape_yahoo_finance():
             try:
                 url = f"https://finance.yahoo.com/quote/{symbol}"
                 headers = {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+                    'Accept-Language': 'en-US,en;q=0.5',
+                    'Accept-Encoding': 'gzip, deflate',
+                    'Connection': 'keep-alive',
+                    'Upgrade-Insecure-Requests': '1'
                 }
                 
-                response = requests.get(url, headers=headers, timeout=15)
-                response.raise_for_status()
+                # Add retry mechanism for better reliability
+                max_retries = 3
+                for attempt in range(max_retries):
+                    try:
+                        response = requests.get(url, headers=headers, timeout=20)
+                        response.raise_for_status()
+                        break
+                    except requests.RequestException as e:
+                        if attempt == max_retries - 1:
+                            raise e
+                        logging.warning(f"Attempt {attempt + 1} failed for {symbol}, retrying...")
+                        continue
                 
                 # Extract JSON data from the page
                 text = response.text
                 
-                # More robust JSON extraction patterns
-                price_pattern = re.compile(r'"regularMarketPrice":\s*\{\s*"raw":\s*([0-9.]+)')
-                change_pattern = re.compile(r'"regularMarketChange":\s*\{\s*"raw":\s*([+-]?[0-9.]+)')
-                change_percent_pattern = re.compile(r'"regularMarketChangePercent":\s*\{\s*"raw":\s*([+-]?[0-9.]+)')
-                volume_pattern = re.compile(r'"regularMarketVolume":\s*\{\s*"raw":\s*([0-9]+)')
-                market_cap_pattern = re.compile(r'"marketCap":\s*\{\s*"raw":\s*([0-9]+)')
+                # Enhanced extraction patterns with multiple fallbacks
+                patterns = {
+                    'price': [
+                        r'"regularMarketPrice":\s*\{\s*"raw":\s*([0-9.]+)',
+                        r'"price":\s*([0-9.]+)',
+                        r'data-symbol="' + re.escape(symbol) + r'"[^>]*data-field="regularMarketPrice"[^>]*>([0-9,.]+)',
+                        r'regularMarketPrice.*?([0-9.]+)'
+                    ],
+                    'change': [
+                        r'"regularMarketChange":\s*\{\s*"raw":\s*([+-]?[0-9.]+)',
+                        r'"change":\s*([+-]?[0-9.]+)',
+                        r'data-field="regularMarketChange"[^>]*>([+-]?[0-9,.]+)'
+                    ],
+                    'change_percent': [
+                        r'"regularMarketChangePercent":\s*\{\s*"raw":\s*([+-]?[0-9.]+)',
+                        r'"changePercent":\s*([+-]?[0-9.]+)',
+                        r'data-field="regularMarketChangePercent"[^>]*>([+-]?[0-9,.%]+)'
+                    ],
+                    'volume': [
+                        r'"regularMarketVolume":\s*\{\s*"raw":\s*([0-9,]+)',
+                        r'"volume":\s*([0-9,]+)',
+                        r'"avgTotalVolume":\s*\{\s*"raw":\s*([0-9,]+)',
+                        r'Volume[^0-9]*([0-9,]+)'
+                    ],
+                    'market_cap': [
+                        r'"marketCap":\s*\{\s*"raw":\s*([0-9,]+)',
+                        r'"marketCap":\s*([0-9,]+)',
+                        r'Market Cap[^0-9]*([0-9,.]+[BMK]?)',
+                        r'"enterpriseValue":\s*\{\s*"raw":\s*([0-9,]+)'
+                    ]
+                }
                 
-                # Extract data with better error handling
-                price_match = price_pattern.search(text)
-                price = float(price_match.group(1)) if price_match else 0.0
+                def extract_value(patterns_list, default=0.0, is_int=False):
+                    """Extract value using multiple pattern attempts"""
+                    for pattern in patterns_list:
+                        try:
+                            match = re.search(pattern, text, re.IGNORECASE)
+                            if match:
+                                value_str = match.group(1).replace(',', '').replace('%', '').replace('+', '')
+                                
+                                # Handle market cap suffixes (B, M, K)
+                                if 'market_cap' in str(patterns_list) and value_str:
+                                    if value_str.endswith('B'):
+                                        return int(float(value_str[:-1]) * 1e9)
+                                    elif value_str.endswith('M'):
+                                        return int(float(value_str[:-1]) * 1e6)
+                                    elif value_str.endswith('K'):
+                                        return int(float(value_str[:-1]) * 1e3)
+                                
+                                if is_int:
+                                    return int(float(value_str))
+                                else:
+                                    return float(value_str)
+                        except (ValueError, AttributeError):
+                            continue
+                    return default
                 
-                change_match = change_pattern.search(text)
-                change = float(change_match.group(1)) if change_match else 0.0
+                # Extract data using enhanced patterns with fallbacks
+                price = extract_value(patterns['price'])
+                change = extract_value(patterns['change'])
+                change_percent = extract_value(patterns['change_percent'])
+                volume = extract_value(patterns['volume'], is_int=True)
+                market_cap = extract_value(patterns['market_cap'], is_int=True)
                 
-                change_percent_match = change_percent_pattern.search(text)
-                change_percent = float(change_percent_match.group(1)) if change_percent_match else 0.0
-                
-                volume_match = volume_pattern.search(text)
-                volume = int(volume_match.group(1)) if volume_match else 0
-                
-                market_cap_match = market_cap_pattern.search(text)
-                market_cap = int(market_cap_match.group(1)) if market_cap_match else 0
-                
-                # Only save if we got valid price data
-                if price > 0:
+                # Validate and clean data before saving
+                if price > 0 and price < 1000000:  # Reasonable price range check
                     # Save to database
                     market_data_record = MarketData(
                         symbol=symbol,
@@ -81,9 +137,9 @@ def scrape_yahoo_finance():
                     
                     db.session.add(market_data_record)
                     scraped_count += 1
-                    logging.info(f"Successfully scraped {symbol}: ${price}")
+                    logging.info(f"Successfully scraped {symbol}: ${price} (Volume: {volume:,}, Market Cap: ${market_cap:,})")
                 else:
-                    logging.warning(f"No valid price data found for {symbol}")
+                    logging.warning(f"Invalid price data for {symbol}: ${price}")
                 
             except Exception as e:
                 logging.error(f"Error scraping {symbol}: {str(e)}")
