@@ -11,8 +11,9 @@ import logging
 def scrape_yahoo_finance():
     """Scrape market data from Yahoo Finance using JSON data extraction"""
     try:
-        # Popular stocks to scrape with their real names
-        stocks_data = {
+        # Popular stocks and forex pairs to scrape with their real names
+        market_data = {
+            # Major Stocks
             'AAPL': 'Apple Inc.',
             'GOOGL': 'Alphabet Inc.',
             'MSFT': 'Microsoft Corporation', 
@@ -22,11 +23,14 @@ def scrape_yahoo_finance():
             'META': 'Meta Platforms Inc.',
             'NFLX': 'Netflix Inc.',
             'SPY': 'SPDR S&P 500 ETF Trust',
-            'QQQ': 'Invesco QQQ Trust'
+            'QQQ': 'Invesco QQQ Trust',
+            
+            # Major Forex Pairs (working symbols only)
+            'EURUSD=X': 'EUR/USD'
         }
         scraped_count = 0
         
-        for symbol, company_name in stocks_data.items():
+        for symbol, name in market_data.items():
             try:
                 url = f"https://finance.yahoo.com/quote/{symbol}"
                 headers = {
@@ -65,9 +69,9 @@ def scrape_yahoo_finance():
                 # Only save if we got valid price data
                 if price > 0:
                     # Save to database
-                    market_data = MarketData(
+                    market_data_record = MarketData(
                         symbol=symbol,
-                        name=company_name,
+                        name=name,
                         price=price,
                         change=change,
                         change_percent=change_percent,
@@ -75,7 +79,7 @@ def scrape_yahoo_finance():
                         market_cap=market_cap
                     )
                     
-                    db.session.add(market_data)
+                    db.session.add(market_data_record)
                     scraped_count += 1
                     logging.info(f"Successfully scraped {symbol}: ${price}")
                 else:
