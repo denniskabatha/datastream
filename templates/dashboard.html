@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Futuristic Market Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="cyber-header">
+                <h1 class="cyber-title">
+                    <i class="fas fa-chart-line me-3"></i>
+                    REAL-TIME MARKET DATA
+                </h1>
+                <p class="cyber-subtitle">Advanced Financial Intelligence System</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Stats Cards -->
+    <div class="row mb-4" id="statsCards">
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="cyber-card stat-card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-gradient-primary">
+                            <i class="fas fa-chart-area"></i>
+                        </div>
+                        <div class="ms-3">
+                            <div class="stat-label">Total Assets</div>
+                            <div class="stat-value" id="totalAssets">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="cyber-card stat-card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-gradient-success">
+                            <i class="fas fa-arrow-trend-up"></i>
+                        </div>
+                        <div class="ms-3">
+                            <div class="stat-label">Gainers</div>
+                            <div class="stat-value" id="totalGainers">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="cyber-card stat-card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-gradient-danger">
+                            <i class="fas fa-arrow-trend-down"></i>
+                        </div>
+                        <div class="ms-3">
+                            <div class="stat-label">Losers</div>
+                            <div class="stat-value" id="totalLosers">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="cyber-card stat-card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="stat-icon bg-gradient-info">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="ms-3">
+                            <div class="stat-label">Last Update</div>
+                            <div class="stat-value small" id="lastUpdate">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Charts Section -->
+    <div class="row mb-4">
+        <div class="col-xl-8 mb-3">
+            <div class="cyber-card">
+                <div class="card-header cyber-card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>
+                        Market Overview
+                    </h5>
+                    <div class="chart-controls">
+                        <select id="chartSymbol" class="cyber-select">
+                            <option value="">Select Symbol...</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <canvas id="marketChart" height="400"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-xl-4 mb-3">
+            <div class="cyber-card">
+                <div class="card-header cyber-card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-pie-chart me-2"></i>
+                        Portfolio Distribution
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="portfolioChart" height="400"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Market Data Table -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="cyber-card">
+                <div class="card-header cyber-card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>
+                        Live Market Data
+                    </h5>
+                    <div class="table-controls">
+                        <input type="text" id="searchInput" class="cyber-input" placeholder="Search symbols...">
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table cyber-table mb-0" id="marketDataTable">
+                            <thead>
+                                <tr>
+                                    <th>Symbol</th>
+                                    <th>Name</th>
+                                    <th>Price</th>
+                                    <th>Change</th>
+                                    <th>Change %</th>
+                                    <th>Volume</th>
+                                    <th>Market Cap</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="marketDataBody">
+                                <!-- Dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- System Logs -->
+    <div class="row">
+        <div class="col-12">
+            <div class="cyber-card">
+                <div class="card-header cyber-card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list me-2"></i>
+                        System Activity Logs
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="systemLogs">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initialize dashboard when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeDashboard();
+    });
+</script>
+{% endblock %}
